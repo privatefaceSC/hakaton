@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Наше Flask приложение
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+      - "11434:11434"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./generated:/app/generated
+      - ollama-models:/root/.ollama
+      # Монтируем frontend для разработки (опционально)
+      # - ./frontend:/app/frontend
+    environment:
+      - FLASK_ENV=production
+      - PRESENTON_URL=http://presenton:80
+      - PYTHONUNBUFFERED=1
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Presenton - для генерации презентаций через API с Ollama
+  presenton:
+    image: ghcr.io/presenton/presenton:v0.5.15-beta
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+      - LLM=ollama
+      - OLLAMA_MODEL=llama3.2:3b
+      - OLLAMA_URL=http://127.0.0.1:11434
+      - IMAGE_PROVIDER=gemini_flash
+      - GOOGLE_API_KEY=AIz*****ro
+      - CAN_CHANGE_KEYS=false
+    volumes:
+      - presenton-data:/app_data
+      - presenton-ollama:/root/.ollama
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  ollama-models:
+  presenton-data:
+  presenton-ollama:
+
+networks:
+  app-network:
+    driver: bridge
